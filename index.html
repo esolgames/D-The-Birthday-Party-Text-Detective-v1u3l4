@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>The Birthday Party Text Detective</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #fef08a; /* yellow-200 */
+            background-image: radial-gradient(#fde047 20%, transparent 20%), radial-gradient(#fde047 20%, transparent 20%);
+            background-position: 0 0, 25px 25px;
+            background-size: 50px 50px;
+            touch-action: manipulation;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        .font-display {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        /* Reading Card Container */
+        .story-card {
+            background: linear-gradient(135deg, #ffffff, #fafafa);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+            position: relative;
+        }
+
+        /* Decorative Banner */
+        .party-banner {
+            position: absolute;
+            top: -10px;
+            left: 0;
+            right: 0;
+            height: 20px;
+            background-image: 
+                linear-gradient(45deg, transparent 50%, #ef4444 50%),
+                linear-gradient(-45deg, transparent 50%, #3b82f6 50%);
+            background-size: 20px 20px;
+            border-radius: 20px 20px 0 0;
+            opacity: 0.8;
+        }
+
+        /* Drop-down Question Card */
+        @keyframes dropDown {
+            0% { transform: translateY(-100%); opacity: 0; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+        .question-card {
+            animation: dropDown 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        /* Shake Animation (Error) */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-5px) rotate(-1deg); }
+            40% { transform: translateX(5px) rotate(1deg); }
+            60% { transform: translateX(-5px) rotate(-1deg); }
+            80% { transform: translateX(5px) rotate(1deg); }
+        }
+        .shake-error {
+            animation: shake 0.4s ease-in-out;
+            color: #ef4444; /* red-500 */
+        }
+
+        /* Reading highlight (Help after error) */
+        .highlight-text {
+            background-color: #fef08a; /* yellow-200 */
+            padding: 2px 4px;
+            border-radius: 4px;
+            transition: background-color 0.3s;
+        }
+
+        /* --- Custom Animations for Success States --- */
+
+        /* 1. Soda Cup Fill */
+        @keyframes fillUp {
+            0% { height: 0%; }
+            100% { height: 80%; }
+        }
+        @keyframes bubbleRise {
+            0% { transform: translateY(0) scale(1); opacity: 1; }
+            100% { transform: translateY(-40px) scale(1.5); opacity: 0; }
+        }
+        .anim-soda-fill {
+            animation: fillUp 1s ease-out forwards;
+        }
+        .soda-bubble {
+            position: absolute;
+            background: rgba(255,255,255,0.6);
+            border-radius: 50%;
+            bottom: 10%;
+        }
+
+        /* 2. Cake Eat (Scale down and disappear) */
+        @keyframes eatCake {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); filter: brightness(1.2); }
+            100% { transform: scale(0); opacity: 0; }
+        }
+        .anim-eat-cake {
+            animation: eatCake 0.8s ease-in forwards;
+        }
+
+        /* 3. Guitar Strum */
+        @keyframes strum {
+            0%, 100% { transform: rotate(0deg); }
+            25% { transform: rotate(-15deg); }
+            75% { transform: rotate(15deg); }
+        }
+        .anim-guitar {
+            animation: strum 0.3s ease-in-out infinite;
+        }
+
+        /* Modal specific */
+        .modal-pop {
+            animation: dropDown 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+    </style>
+</head>
+<body class="p-2 sm:p-4 md:p-6 max-w-xl mx-auto w-full gap-4 sm:gap-6">
+
+    <!-- Header -->
+    <header class="bg-white/90 backdrop-blur-sm rounded-2xl p-4 flex justify-between items-center shadow-sm shrink-0 border border-yellow-300">
+        <div class="flex items-center gap-2 text-rose-600">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+            <h1 class="font-display font-bold text-xl tracking-wide">Text Detective</h1>
+        </div>
+        <div class="bg-yellow-100 text-yellow-700 px-3 py-1 rounded-full text-sm font-bold border border-yellow-300" id="progress-tracker">
+            1 / 4
+        </div>
+    </header>
+
+    <!-- Main Game Area -->
+    <main class="flex-1 flex flex-col gap-4 relative w-full">
+        
+        <!-- Reading Passage Card -->
+        <div class="story-card rounded-3xl p-6 sm:p-8 border-2 border-slate-100 shrink-0 min-h-[160px] flex items-center justify-center relative">
+            <div class="party-banner"></div>
+            <p id="reading-passage" class="text-lg sm:text-xl md:text-2xl text-slate-700 font-medium leading-relaxed text-center">
+                <!-- Text injected via JS -->
+            </p>
+        </div>
+
+        <!-- Animation/Reward Stage (Center) -->
+        <div class="flex-1 flex items-center justify-center relative min-h-[120px]" id="animation-stage">
+            <!-- Dynamic elements injected here based on the level -->
+        </div>
+
+        <!-- Question & Input Area (Bottom) -->
+        <div id="question-container" class="question-card bg-white rounded-3xl shadow-xl p-5 sm:p-6 border-t-4 border-rose-500 shrink-0 flex flex-col gap-4">
+            
+            <p id="question-text" class="font-display text-2xl sm:text-3xl font-bold text-slate-800 text-center">
+                <!-- Question injected via JS -->
+            </p>
+
+            <div class="relative w-full">
+                <input 
+                    type="text" 
+                    id="answer-input" 
+                    class="w-full bg-slate-50 border-2 border-slate-200 rounded-2xl px-4 py-4 text-xl sm:text-2xl font-bold text-slate-800 focus:outline-none focus:border-rose-500 focus:ring-4 focus:ring-rose-500/20 transition-all text-center shadow-inner"
+                    placeholder="Type answer here..."
+                    autocomplete="off"
+                    autocorrect="off"
+                    spellcheck="false"
+                >
+            </div>
+
+            <button id="btn-submit" class="w-full bg-rose-500 hover:bg-rose-400 text-white font-bold text-lg py-4 rounded-2xl shadow-[0_6px_0_#be123c] transition-all active:translate-y-1 active:shadow-none">
+                Submit Answer
+            </button>
+            
+            <!-- Feedback Text -->
+            <p id="feedback-text" class="text-red-500 text-sm font-bold text-center hidden">
+                Look closely at the text above!
+            </p>
+        </div>
+
+    </main>
+
+    <!-- Success Completion Modal -->
+    <div id="end-modal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 hidden flex-col items-center justify-center p-6">
+        <div class="bg-white rounded-3xl p-8 max-w-sm w-full text-center shadow-2xl modal-pop border-4 border-rose-500" id="modal-content">
+            <div class="text-7xl mb-4">🎈</div>
+            <h2 class="font-display text-3xl font-bold text-slate-800 mb-2">Case Closed!</h2>
+            <p class="text-slate-500 mb-8 font-medium">You found all the facts in Juan's birthday story.</p>
+            <button onclick="location.reload()" class="w-full bg-rose-500 hover:bg-rose-400 text-white font-bold py-4 rounded-2xl transition-colors shadow-[0_6px_0_#be123c] text-lg active:translate-y-1 active:shadow-none">
+                Play Again
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // --- GAME DATA ---
+        // Based on "The Birthday Party" reading from Lesson D
+        const storyData = [
+            {
+                passage: "My granddaughter is drinking soda. She's always thirsty.",
+                highlightTarget: "granddaughter",
+                question: "Who is thirsty?",
+                acceptedAnswers: ["granddaughter", "the granddaughter", "his granddaughter"],
+                animType: "soda"
+            },
+            {
+                passage: "My wife, my daughter, and my grandson are eating cake. My grandson is always hungry.",
+                highlightTarget: "grandson",
+                question: "Who is always hungry?",
+                acceptedAnswers: ["grandson", "the grandson", "his grandson"],
+                animType: "cake"
+            },
+            {
+                passage: "My son-in-law is playing the guitar and singing. Everyone is happy!",
+                highlightTarget: "son-in-law",
+                question: "Who is playing the guitar?",
+                acceptedAnswers: ["son-in-law", "son in law", "the son-in-law", "his son-in-law"],
+                animType: "guitar"
+            },
+            {
+                passage: "My name is Juan. In this picture, it's my birthday. I am 70 years old.",
+                highlightTarget: "70",
+                question: "How old is Juan?",
+                acceptedAnswers: ["70", "seventy", "70 years old", "seventy years old"],
+                animType: "balloons"
+            }
+        ];
+
+        // --- STATE ---
+        let currentIndex = 0;
+        let isAnimating = false;
+        let attempts = 0;
+
+        // --- DOM ELEMENTS ---
+        const readingPassage = document.getElementById('reading-passage');
+        const questionText = document.getElementById('question-text');
+        const answerInput = document.getElementById('answer-input');
+        const btnSubmit = document.getElementById('btn-submit');
+        const feedbackText = document.getElementById('feedback-text');
+        const progressTracker = document.getElementById('progress-tracker');
+        const animationStage = document.getElementById('animation-stage');
+        const questionContainer = document.getElementById('question-container');
+
+        // --- AUDIO APIs ---
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+            }
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function playPopSound() {
+            initAudio();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.05);
+            gain.gain.setValueAtTime(0, audioCtx.currentTime);
+            gain.gain.linearRampToValueAtTime(0.5, audioCtx.currentTime + 0.01);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+            osc.start(audioCtx.currentTime);
+            osc.stop(audioCtx.currentTime + 0.1);
+        }
+
+        function playErrorSound() {
+            initAudio();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.2);
+            gain.gain.setValueAtTime(0, audioCtx.currentTime);
+            gain.gain.linearRampToValueAtTime(0.3, audioCtx.currentTime + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+            osc.start(audioCtx.currentTime);
+            osc.stop(audioCtx.currentTime + 0.2);
+        }
+
+        function playWinSound() {
+            initAudio();
+            const notes = [523.25, 659.25, 783.99, 1046.50]; 
+            notes.forEach((freq, i) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.type = 'triangle';
+                osc.frequency.value = freq;
+                const startTime = audioCtx.currentTime + (i * 0.1);
+                gain.gain.setValueAtTime(0, startTime);
+                gain.gain.linearRampToValueAtTime(0.3, startTime + 0.05);
+                gain.gain.exponentialRampToValueAtTime(0.01, startTime + 0.4);
+                osc.start(startTime);
+                osc.stop(startTime + 0.4);
+            });
+        }
+
+        // --- CORE LOGIC ---
+
+        function init() {
+            loadLevel(currentIndex);
+            
+            btnSubmit.addEventListener('click', checkAnswer);
+            answerInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') checkAnswer();
+            });
+
+            // Clear errors on typing
+            answerInput.addEventListener('input', () => {
+                readingPassage.classList.remove('shake-error');
+                answerInput.classList.remove('border-red-500', 'bg-red-50');
+                feedbackText.classList.add('hidden');
+                
+                // Remove highlight if it was applied
+                const highlighted = document.querySelector('.highlight-text');
+                if (highlighted) {
+                    highlighted.classList.remove('highlight-text');
+                }
+            });
+        }
+
+        function loadLevel(index) {
+            if (index >= storyData.length) {
+                showEndScreen();
+                return;
+            }
+
+            const data = storyData[index];
+            isAnimating = false;
+            attempts = 0;
+
+            // UI Reset
+            progressTracker.innerText = `${index + 1} / ${storyData.length}`;
+            readingPassage.innerHTML = data.passage;
+            questionText.innerText = data.question;
+            answerInput.value = '';
+            answerInput.disabled = false;
+            answerInput.classList.remove('border-green-500', 'bg-green-50', 'text-green-700');
+            
+            feedbackText.classList.add('hidden');
+            animationStage.innerHTML = ''; // Clear stage
+            
+            // Re-trigger question card dropdown animation
+            questionContainer.classList.remove('question-card');
+            void questionContainer.offsetWidth; // reflow
+            questionContainer.classList.add('question-card');
+
+            // Setup specific idle graphic based on level
+            setupIdleGraphic(data.animType);
+
+            // Auto-focus on non-mobile devices (optional, can be annoying on mobile if it pops keyboard constantly)
+            // answerInput.focus(); 
+        }
+
+        function setupIdleGraphic(type) {
+            animationStage.innerHTML = '';
+            
+            if (type === 'soda') {
+                animationStage.innerHTML = `
+                    <div class="relative w-16 h-24 border-4 border-slate-300 rounded-b-xl overflow-hidden bg-white shadow-md">
+                        <div id="liquid" class="absolute bottom-0 w-full bg-amber-800 h-0"></div>
+                        <div class="absolute -top-6 left-1/2 -translate-x-1/2 w-2 h-16 bg-red-400 rotate-12 transform origin-bottom z-10 rounded-full"></div>
+                    </div>
+                `;
+            } 
+            else if (type === 'cake') {
+                animationStage.innerHTML = `
+                    <div id="target-cake" class="text-7xl drop-shadow-md transition-transform duration-300">🍰</div>
+                `;
+            }
+            else if (type === 'guitar') {
+                animationStage.innerHTML = `
+                    <div id="target-guitar" class="text-7xl drop-shadow-md origin-bottom">🎸</div>
+                `;
+            }
+            else if (type === 'balloons') {
+                animationStage.innerHTML = `
+                    <div class="flex gap-2">
+                        <div id="b1" class="text-5xl drop-shadow-md transition-transform duration-500 transform translate-y-4">🎈</div>
+                        <div id="b2" class="text-6xl drop-shadow-md transition-transform duration-500 transform translate-y-8">🎈</div>
+                        <div id="b3" class="text-5xl drop-shadow-md transition-transform duration-500 transform translate-y-4">🎈</div>
+                    </div>
+                `;
+            }
+        }
+
+        function checkAnswer() {
+            if (isAnimating) return;
+            initAudio();
+
+            const data = storyData[currentIndex];
+            const typedText = answerInput.value.toLowerCase().trim();
+
+            if (data.acceptedAnswers.includes(typedText)) {
+                // Correct
+                triggerSuccessAnimation(data);
+            } else {
+                // Incorrect
+                triggerErrorFeedback(data);
+            }
+        }
+
+        function triggerSuccessAnimation(data) {
+            isAnimating = true;
+            answerInput.disabled = true;
+            answerInput.blur();
+            answerInput.classList.add('border-green-500', 'bg-green-50', 'text-green-700');
+            
+            playPopSound();
+
+            // Fire specific animation based on type
+            if (data.animType === 'soda') {
+                const liquid = document.getElementById('liquid');
+                liquid.classList.add('anim-soda-fill');
+                
+                // create some bubbles
+                for(let i=0; i<5; i++) {
+                    setTimeout(() => {
+                        const b = document.createElement('div');
+                        b.className = 'soda-bubble w-2 h-2';
+                        b.style.left = `${10 + Math.random() * 70}%`;
+                        b.style.animation = `bubbleRise ${0.5 + Math.random()*0.5}s ease-in forwards`;
+                        liquid.appendChild(b);
+                    }, i * 200);
+                }
+            } 
+            else if (data.animType === 'cake') {
+                const cake = document.getElementById('target-cake');
+                cake.classList.add('anim-eat-cake');
+            }
+            else if (data.animType === 'guitar') {
+                const guitar = document.getElementById('target-guitar');
+                guitar.classList.add('anim-guitar');
+            }
+            else if (data.animType === 'balloons') {
+                document.getElementById('b1').style.transform = 'translateY(-150px) scale(1.1)';
+                document.getElementById('b2').style.transform = 'translateY(-200px) scale(1.1)';
+                document.getElementById('b3').style.transform = 'translateY(-160px) scale(1.1)';
+            }
+
+            // Move to next level after animation
+            setTimeout(() => {
+                currentIndex++;
+                loadLevel(currentIndex);
+            }, 1500);
+        }
+
+        function triggerErrorFeedback(data) {
+            attempts++;
+            playErrorSound();
+            
+            answerInput.classList.add('border-red-500', 'bg-red-50');
+            readingPassage.classList.add('shake-error');
+            
+            setTimeout(() => readingPassage.classList.remove('shake-error'), 400);
+
+            // Provide visual hint on 2nd failed attempt
+            if (attempts >= 2) {
+                feedbackText.classList.remove('hidden');
+                
+                // Highlight the target word in the passage
+                const regex = new RegExp(`(${data.highlightTarget})`, 'gi');
+                const newHTML = data.passage.replace(regex, `<span class="highlight-text font-bold">$1</span>`);
+                readingPassage.innerHTML = newHTML;
+            }
+            
+            answerInput.focus();
+        }
+
+        function showEndScreen() {
+            playWinSound();
+            answerInput.blur();
+            
+            const modal = document.getElementById('end-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        // Boot
+        window.onload = init;
+
+    </script>
+</body>
+</html>
